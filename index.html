@@ -1,0 +1,114 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>HQ • Invitation required</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<style>*{box-sizing:border-box}body{margin:0;color:#e9fcff;background:#08162c;font:700 clamp(14px,2.6vh,22px)/1.4 system-ui,sans-serif}
+iframe{display:block;width:100vw;height:100dvh;height:100vh;border:0}
+#panel{position:fixed;inset:0;padding:3vh 4vw;overflow:auto;background:radial-gradient(ellipse at 75% 100%,#243d67,#08162c 73%);z-index:5}
+main{max-width:43em;margin:auto;padding:1.55em;background:#102849;border:.14em solid #34577a;border-radius:1.3em;box-shadow:0 .45em 0 #031124}
+header{display:flex;align-items:center;gap:.8em;letter-spacing:.12em;color:#60f2d9;font-size:.85em}
+h1{color:#ffca54;letter-spacing:-.03em;font-size:2em;margin:.3em 0 0}
+p{margin:.6em 0;white-space:pre-line;overflow-wrap:anywhere;color:#c6e3f4}
+button,a{display:inline-block;padding:.7em 1em;margin:.35em .4em .35em 0;color:#102343;border-radius:.65em;background:#60f2d9;font:inherit;border:0;box-shadow:0 .23em #040e20;cursor:pointer;text-decoration:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ffbe43;outline-offset:3px}
+input{width:100%;padding:.65em;background:#081a34;border:2px solid #5c82a5;border-radius:.5em;font:inherit;color:white}
+button.alt{background:#accfe8}button.hot{background:#ffca54}button:disabled{opacity:.5}
+[hidden]{display:none!important}small{display:block;font-size:.79em;color:#9bc1d6;margin-top:1em}
+@media(max-height:540px){main{padding:.85em}h1{font-size:1.5em}}
+ #panel{padding-top:8vh}button{font-size:.92em}p{font-weight:500}</style></head>
+<body><section id="panel"><main><header><svg width="50" height="45" viewBox="0 0 58 52" aria-hidden="true"><path d="M19 14L12 5" stroke="#8cbfde" stroke-width="4"/><circle cx="11" cy="5" r="4" fill="#ff765d"/><rect x="4" y="10" width="50" height="38" rx="17" fill="#d9efff" stroke="#071834" stroke-width="4"/><rect x="12" y="17" width="39" height="24" rx="11" fill="#112547"/><path d="M26 26v6m11-6v6" stroke="#62fee0" stroke-width="5" stroke-linecap="round"/><rect x="2" y="23" width="8" height="14" rx="4" fill="#ffbc44"/></svg>
+ <span id="badge">HQ &nbsp; / &nbsp; TEST CREW</span></header>
+<h1 id="title">Invitation required</h1>
+<p id="status" role="status">Open the complete link from your host to enter.</p>
+<div id="downloads"></div><small id="note">This page does not accept sign-ups.</small>
+</main></section><script>
+// A link unlocks encrypted files. A separate, pinned key authenticates each release.
+function protocol(publicKey){
+ const enc=new TextEncoder(),dec=new TextDecoder("utf-8",{fatal:true});
+ const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+ const valid=v=>typeof v==='string'&&/^(0|[1-9]\d{0,6})\.(0|[1-9]\d{0,6})\.(0|[1-9]\d{0,6})$/.test(v);
+ function compare(a,b){
+  if(!valid(a)||!valid(b))throw Error("version");
+  const x=a.split('.'),y=b.split('.');
+  return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]
+ }
+ function invitation(raw){
+  const u=new URL(raw.trim()),token=u.hash.slice(1);
+  if(!/^https:\/\/[a-z0-9-]+\.github\.io\/$/.test(u.origin+"/")||
+     !/^\/[A-Za-z0-9_.-]+\/?$/.test(u.pathname)||u.username||u.password||u.search||
+     !/^[\w-]{43}$/.test(token))throw Error("invite");
+  return {root:u.origin+u.pathname.replace(/\/?$/,'/'),token}
+ }
+ async function read(url,limit){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);
+  try{
+    const r=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:ac.signal});
+    if(!r.ok||Number(r.headers.get('content-length'))>limit)throw Error("download");
+    const data=new Uint8Array(await r.arrayBuffer());
+    if(data.length>limit)throw Error("size");
+    return data
+  }finally{clearTimeout(tm)}
+ }
+ async function unlock(data,token,name){
+  const key=await crypto.subtle.importKey("raw",bytes(token),"AES-GCM",false,["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12),additionalData:enc.encode(name)},key,data.slice(12)))
+ }
+ async function verify(envelope){
+  const msg=bytes(envelope.body), key=await crypto.subtle.importKey("spki",bytes(publicKey),{name:"RSA-PSS",hash:"SHA-256"},false,["verify"]);
+  if(!await crypto.subtle.verify({name:"RSA-PSS",saltLength:32},key,bytes(envelope.signature),msg))throw Error("signature");
+  const meta=JSON.parse(dec.decode(msg));
+  if(meta.app!=="suds-station"||!valid(meta.version)||meta.format!==1||!Number.isSafeInteger(meta.loader)||meta.loader<1)throw Error("format");
+  return meta
+ }
+ async function check(inv){
+  const envelope=JSON.parse(dec.decode(await unlock(await read(inv.root+'channel.bin?t='+Date.now(),65536),inv.token,'channel.bin')));
+  return {envelope,meta:await verify(envelope)}
+ }
+ async function hash(data){
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('')
+ }
+ async function file(inv,meta,kind){
+  const a=meta.files[kind];
+  if(!a||!/^\w{1,16}-[a-f0-9]{64}\.bin$/.test(a.path)||!Number.isSafeInteger(a.size)||a.size<1||a.size>30000000)throw Error("file");
+  const raw=await unlock(await read(inv.root+a.path,a.size+28),inv.token,a.path);
+  if(raw.length!==a.size||await hash(raw)!==a.sha256)throw Error("digest");
+  return raw
+ }
+ return {invitation,compare,verify,check,file,hash,bytes,enc,dec}
+}
+
+(async()=>{
+ const api=protocol("MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAuhshe/M4HRjRY/Zm2ppoo0aa8HhFw948Q7BcoehTR47UiauiMnsLHVBi/ono3cz0s++rhkkzUAgUAtAR2CVdt9TjxLR6JUmW3YoxSszhuQ2/jb1tkM1I5dloaRJB8YVFCmIiAcbVWj3hESGrSQmyjUqAqCxOBtnUOdCu7AnNbizYH7d1VCGSJILG9KXPXpPDXx2vRR8KwgleEL18L7WZwKqWJWBCc5c3PBozkiCTaINtbSLVYOKU3zoC3VSMpf9oIFyt+tj5dZ9JQZ5zmcs4m7iicNSoP+brlvkWhYLkuiA6BJgQ1GGZZJSwMZL8q321tc3u3auMI1M1lExPUOqWnBbp521L5zNVtxHESlN/2GvxCku6iGMT2UdkaJNT70aFwtRj//fWxgPsYOhFEMltWqGMK554usM8SJFHii2Hmnq0pPZvtR3HRfPYGCXZRaJJH18z9rGPrKhIn5oN6WEKaKpfp0tb0Llr1NGZfInz8xd7rGK04ejVxoJrAfDDAZPfAgMBAAE="),el=k=>document.getElementById(k),status=el("status");
+ if(!location.hash)return;
+ const url=location.href;
+ try{
+  const inv=api.invitation(url);
+  status.textContent="Checking your invitation…";
+  const {meta}=await api.check(inv);
+  document.title="Space Janitor • Test crew";
+  el("title").textContent="Space Janitor  /  v"+meta.version;
+  el("badge").textContent="SUDS STATION    /    TEST CREW";
+  status.textContent=meta.notes;
+  const dock=el("downloads");
+  function action(label,fn,cls=""){
+    const b=document.createElement("button");b.className=cls;b.textContent=label;b.onclick=fn;dock.appendChild(b);return b
+  }
+  for(const [id,label,ext] of [["android","Android",".apk"],["windows","Windows","-Windows.zip"],["linux","Linux","-Linux.tar.gz"],["browser","Offline HTML",".html"]]){
+   const b=action(label,async()=>{
+    b.disabled=true;b.textContent="Checking…";
+    try{
+     const raw=await api.file(inv,meta,id),a=document.createElement("a");
+     a.download="SpaceJanitor-"+meta.version+ext;
+     a.href=URL.createObjectURL(new Blob([raw],{type:"application/octet-stream"}));
+     a.textContent="Save "+label;dock.insertBefore(a,b);b.remove();a.click()
+    }catch{b.disabled=false;b.textContent="Retry "+label;status.textContent="The download could not be verified. Refresh this page and retry."}
+   })
+  }
+  dock.appendChild(document.createElement("br"));
+  const copy=action("Copy tester link",async()=>{
+   try{await navigator.clipboard.writeText(url);copy.textContent="Invitation copied"}
+   catch{copy.textContent="Copy the complete address from your browser"}
+  },"hot");
+  el("note").textContent="First install? Open Updates in the game and paste this link once. Next time, choose Updates and then Update & restart. Keep this invitation private. Anyone with it can download the game."
+ }catch{status.textContent="The invitation could not be verified. Check your connection and the full link."}
+})()
+</script></body></html>
