@@ -14,6 +14,11 @@ input{width:100%;padding:.65em;background:#081a34;border:2px solid #5c82a5;borde
 button.alt{background:#accfe8}button.hot{background:#ffca54}button:disabled{opacity:.5}
 [hidden]{display:none!important}small{display:block;font-size:.79em;color:#9bc1d6;margin-top:1em}
 @media(max-height:540px){main{padding:.85em}h1{font-size:1.5em}}
+#panel button:focus,#panel input:focus{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 8px #cf6512}
+#inviteKeys{position:fixed;inset:0;display:grid;align-content:center;gap:1em;padding:3vw;background:#071632fc;overflow:auto}
+#inviteKeys div{display:grid;grid-template-columns:repeat(10,1fr);gap:.65em}
+#inviteKeys button{margin:0;padding:1em 0;font-size:clamp(10px,1.3vw,24px)}
+#inviteKeys p{text-align:center}
  #panel{padding-top:8vh}button{font-size:.92em}p{font-weight:500}</style></head>
 <body><section id="panel"><main><header><svg width="50" height="45" viewBox="0 0 58 52" aria-hidden="true"><path d="M19 14L12 5" stroke="#8cbfde" stroke-width="4"/><circle cx="11" cy="5" r="4" fill="#ff765d"/><rect x="4" y="10" width="50" height="38" rx="17" fill="#d9efff" stroke="#071834" stroke-width="4"/><rect x="12" y="17" width="39" height="24" rx="11" fill="#112547"/><path d="M26 26v6m11-6v6" stroke="#62fee0" stroke-width="5" stroke-linecap="round"/><rect x="2" y="23" width="8" height="14" rx="4" fill="#ffbc44"/></svg>
  <span id="badge">HQ &nbsp; / &nbsp; TEST CREW</span></header>
@@ -60,7 +65,7 @@ function protocol(publicKey){
   return meta
  }
  async function check(inv){
-  const envelope=JSON.parse(dec.decode(await unlock(await read(inv.root+'channel.bin?t='+Date.now(),65536),inv.token,'channel.bin')));
+  const envelope=JSON.parse(dec.decode(await unlock(await read(inv.root+'channel-v2.bin?t='+Date.now(),65536),inv.token,'channel-v2.bin')));
   return {envelope,meta:await verify(envelope)}
  }
  async function hash(data){
@@ -77,7 +82,7 @@ function protocol(publicKey){
 }
 
 (async()=>{
- const api=protocol("MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAuhshe/M4HRjRY/Zm2ppoo0aa8HhFw948Q7BcoehTR47UiauiMnsLHVBi/ono3cz0s++rhkkzUAgUAtAR2CVdt9TjxLR6JUmW3YoxSszhuQ2/jb1tkM1I5dloaRJB8YVFCmIiAcbVWj3hESGrSQmyjUqAqCxOBtnUOdCu7AnNbizYH7d1VCGSJILG9KXPXpPDXx2vRR8KwgleEL18L7WZwKqWJWBCc5c3PBozkiCTaINtbSLVYOKU3zoC3VSMpf9oIFyt+tj5dZ9JQZ5zmcs4m7iicNSoP+brlvkWhYLkuiA6BJgQ1GGZZJSwMZL8q321tc3u3auMI1M1lExPUOqWnBbp521L5zNVtxHESlN/2GvxCku6iGMT2UdkaJNT70aFwtRj//fWxgPsYOhFEMltWqGMK554usM8SJFHii2Hmnq0pPZvtR3HRfPYGCXZRaJJH18z9rGPrKhIn5oN6WEKaKpfp0tb0Llr1NGZfInz8xd7rGK04ejVxoJrAfDDAZPfAgMBAAE="),el=k=>document.getElementById(k),status=el("status");
+ const api=protocol("MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAzoCci0BPD2CD2HntB3OltHIEeK1l8E4+dqJpyLNgcMon6P0CEP6vfJdSXXrFud2ufz1kR/Mmsc+DAkr5X/TtfNfY93fGGU54gLeh+kvZfxWQVqQ525HOrLlpXlvoUDemXIjVED9wNuN24sg2AJxgy89rQyGrJoLWqp/QfZCDN5KZnsIdnDapI3wYrufftXTaObEkcRPKGs55qWv1yOCXdBkd+wd0El7x92qzc0Uxck3/luAl+oZByBOwsq25D7Wvj5vGje3xVz3vLLrWt0UCPicOSqhCHvaweARnlx49Txe0dkpJKqAISwSVbD90L5CEafAI5MxP7MMyfYz2goEEfvA+hq7UHHvfVGnCoEIxN27Ac38pG0XVU4nFz6XiiDmEmYnMm5irFaSD8VQD1Hgbf4oBPkqbIz3Po1qKGD31Z0pdtJvZaEzz5Zgg9FDAjR/i3P43kKKFSiu/q4LF2H3ObzATneZPpKVVQb3wup2EfTeYPBVAn1oW0yEo4es4Yk5pAgMBAAE="),el=k=>document.getElementById(k),status=el("status");
  if(!location.hash)return;
  const url=location.href;
  try{
@@ -108,7 +113,7 @@ function protocol(publicKey){
    try{await navigator.clipboard.writeText(url);copy.textContent="Invitation copied"}
    catch{copy.textContent="Copy the complete address from your browser"}
   },"hot");
-  el("note").textContent="First install? Open Updates in the game and paste this link once. Next time, choose Updates and then Update & restart. Keep this invitation private. Anyone with it can download the game."
+  el("note").textContent="Android saves stay in the old app. On Windows or Linux, back up the original folder and replace game.html in the same location. Open Updates in the game and paste this link once. Next time, choose Updates and then Update & restart. Keep this invitation private. Anyone with it can download the game."
  }catch{status.textContent="The invitation could not be verified. Check your connection and the full link."}
 })()
 </script></body></html>
